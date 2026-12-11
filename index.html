@@ -1101,12 +1101,25 @@
             if (firstBrace !== -1 && lastBrace !== -1) {
                 cleaned = cleaned.slice(firstBrace, lastBrace + 1);
             }
-            // Quote unquoted keys so valid JS object literal parses as JSON
-            const jsonReady = cleaned
-                .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
-                .replace(/'/g, '"')
-                .replace(/,\s*}/g, '}');
-            return JSON.parse(jsonReady);
+
+            // Ekstrak pasangan key: value secara langsung agar nilai dengan tanda ':' (seperti appId) tidak rusak
+            const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+            const result = {};
+
+            for (const key of keys) {
+                const regex = new RegExp(`(?:["']?)${key}(?:["']?)\\s*:\\s*["']([^"']+)["']`);
+                const match = cleaned.match(regex);
+                if (match && match[1]) {
+                    result[key] = match[1].trim();
+                }
+            }
+
+            if (Object.keys(result).length >= 2) {
+                return result;
+            }
+
+            // Fallback ke JSON.parse standar jika format sudah valid JSON
+            return JSON.parse(cleaned.replace(/,\s*}/g, '}'));
         }
 
         document.getElementById('form-save-config').addEventListener('submit', async (e) => {
